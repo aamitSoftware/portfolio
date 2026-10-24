@@ -1,0 +1,23 @@
+---
+import Diagram from '../Diagram.astro';
+---
+
+<Diagram
+  title="URL shortener architecture"
+  desc="A browser sends shorten and redirect requests through a gateway. The shortening service builds codes from a machine ID and a Base62 sequence and stores them in Postgres, reserving ID blocks there. The redirect service, gateway and Redis cache are the next steps."
+  nodes={[
+    { id: 'client', x: 40, y: 340, w: 190, h: 120, label: 'Browser', sub: 'shorten, open' },
+    { id: 'gw', x: 300, y: 150, w: 170, h: 540, label: 'Gateway', sub: 'YARP, next', dashed: true },
+    { id: 'shorten', x: 630, y: 150, w: 280, h: 130, label: 'ShortenService', sub: 'machine ID + Base62', accent: 'c' },
+    { id: 'redirect', x: 630, y: 560, w: 280, h: 130, label: 'RedirectService', sub: '302, next', dashed: true },
+    { id: 'pg', x: 1050, y: 150, w: 190, h: 130, label: 'Postgres', sub: 'codes, ID blocks' },
+    { id: 'redis', x: 1050, y: 560, w: 190, h: 130, label: 'Redis', sub: 'hot links', dashed: true },
+  ]}
+  edges={[
+    { from: 'client', to: 'gw' },
+    { from: 'gw', to: 'shorten', label: 'POST' },
+    { from: 'gw', to: 'redirect', label: 'GET', dashed: true },
+    { from: 'shorten', to: 'pg', label: 'ID blocks' },
+    { from: 'redirect', to: 'redis', label: 'cache', dashed: true },
+  ]}
+/>

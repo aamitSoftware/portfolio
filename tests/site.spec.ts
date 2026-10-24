@@ -36,9 +36,15 @@ test('home shows the name, the work list and a working email action', async ({ p
 });
 
 test('every project row opens its case study', async ({ page }) => {
+  // /work is paginated, so look through the list pages until the row shows up.
+  const listPages = ['/work', ...projects.map((_, i) => `/work/page/${i + 2}`)];
   for (const slug of projects) {
-    await page.goto('/');
-    await page.locator(`a[href="/work/${slug}"]`).first().click();
+    const row = page.locator(`a[href="/work/${slug}"]`).first();
+    for (const listPage of listPages) {
+      await page.goto(listPage);
+      if (await row.count()) break;
+    }
+    await row.click();
     await expect(page).toHaveURL(new RegExp(`/work/${slug}$`));
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   }
