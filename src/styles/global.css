@@ -97,6 +97,12 @@
     }
   }
 
+  /* Crop marks and the hero avatar hang just outside their boxes; never let that widen the page on phones. */
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   body {
     min-height: 100dvh;
     font-size: 1.125rem;

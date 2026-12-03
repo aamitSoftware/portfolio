@@ -6,7 +6,7 @@ const projects = readdirSync('src/content/projects')
   .filter((f) => f.endsWith('.mdx'))
   .map((f) => f.replace(/\.mdx$/, ''));
 
-const pages = ['/', '/work', ...projects.map((p) => `/work/${p}`)];
+const pages = ['/', '/work', '/work/topic/ai', ...projects.map((p) => `/work/${p}`)];
 
 for (const theme of ['light', 'dark'] as const) {
   for (const path of pages) {
@@ -27,7 +27,9 @@ for (const theme of ['light', 'dark'] as const) {
 test('home shows the name, the work list and a working email action', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Amit Asher' })).toBeVisible();
-  await expect(page.locator('#work li')).toHaveCount(projects.length);
+  // The home page shows a short list; the rest is one click away on /work.
+  await expect(page.locator('#work .item')).toHaveCount(Math.min(3, projects.length));
+  await expect(page.getByRole('link', { name: /See all \d+ projects/ })).toHaveAttribute('href', '/work');
   const email = page.getByRole('link', { name: /^Email me/ }).first();
   await expect(email).toHaveAttribute('href', /^https:\/\/mail\.google\.com\/mail\/\?.*to=asherproc%40gmail\.com/);
   await expect(email).toHaveAttribute('target', '_blank');
@@ -68,6 +70,16 @@ test('the product reel can be paused', async ({ page }) => {
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-reel]')).toHaveClass(/is-paused/);
+});
+
+test('/work lists every project and filters by topic', async ({ page }) => {
+  await page.goto('/work');
+  await expect(page.locator('.work .item')).toHaveCount(Math.min(6, projects.length));
+  await expect(page.getByRole('link', { name: /^All/ })).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('link', { name: /^AI & agents/ }).click();
+  await expect(page).toHaveURL(/\/work\/topic\/ai$/);
+  const count = Number(await page.locator('a[aria-current="page"] .count').textContent());
+  await expect(page.locator('.work .item')).toHaveCount(count);
 });
 
 test('unknown pages get the 404 sheet', async ({ page }) => {

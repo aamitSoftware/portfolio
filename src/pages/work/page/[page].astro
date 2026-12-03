@@ -1,0 +1,25 @@
+---
+/** Pages 2 and up of the full archive. Page 1 is /work. */
+import WorkPage from '../../../components/WorkPage.astro';
+import { getProjects, PAGE_SIZE } from '../../../lib/projects';
+
+export async function getStaticPaths() {
+  const all = await getProjects();
+  const totalPages = Math.ceil(all.length / PAGE_SIZE);
+  return Array.from({ length: Math.max(0, totalPages - 1) }, (_, i) => i + 2).map((page) => ({
+    params: { page: String(page) },
+    props: { page, totalPages },
+  }));
+}
+
+const { page, totalPages } = Astro.props as { page: number; totalPages: number };
+const all = await getProjects();
+---
+
+<WorkPage
+  projects={all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)}
+  all={all}
+  topic={null}
+  page={page}
+  totalPages={totalPages}
+/>

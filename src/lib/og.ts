@@ -27,10 +27,13 @@ export async function renderOg({
   title,
   subtitle,
   inRegister,
+  label = 'Amit Asher',
 }: {
   title: string;
   subtitle: string;
   inRegister: boolean;
+  /** Small line above the title. */
+  label?: string;
 }) {
   const d = inRegister ? 0 : 5;
   const offsets = [
@@ -89,7 +92,7 @@ export async function renderOg({
           justifyContent: 'space-between',
         },
         [
-          h('div', { fontSize: 30, color: '#55595e', display: 'flex' }, 'Amit Asher'),
+          h('div', { fontSize: 30, color: '#55595e', display: 'flex' }, label),
           h(
             'div',
             { display: 'flex', position: 'relative', height: size * 1.05, width: '100%' },

@@ -1,0 +1,55 @@
+---
+/** Shared shell for every /work listing: all projects or one topic, any page. */
+import Sheet from '../layouts/Sheet.astro';
+import WorkArchive from './WorkArchive.astro';
+import { type Project, topicLabel } from '../lib/projects';
+import type { Topic } from '../content.config';
+
+interface Props {
+  projects: Project[];
+  all: Project[];
+  topic: Topic | null;
+  page: number;
+  totalPages: number;
+}
+
+const { projects, all, topic, page, totalPages } = Astro.props;
+const heading = topic ? topicLabel[topic] : 'Work';
+const pageNote = totalPages > 1 ? `, page ${page} of ${totalPages}` : '';
+---
+
+<Sheet
+  title={`${topic ? `${heading} projects` : 'Work'}${pageNote}`}
+  description={topic
+    ? `Amit Asher's ${heading.toLowerCase()} projects: live products, research, and work in progress.`
+    : 'Every project Amit Asher has built or is building: live products, research, and work in progress.'}
+>
+  <p class="back"><a href="/">Back to the home page</a></p>
+  <h1>{heading}</h1>
+  <p class="intro">
+    Everything I've built or am building. A solid mark means live; a fringed one means it's still being built, and
+    each page says exactly where it stands.
+  </p>
+  <WorkArchive projects={projects} all={all} topic={topic} page={page} totalPages={totalPages} />
+</Sheet>
+
+<style>
+  .back {
+    margin: 0 0 2.5rem;
+    font-size: 0.9375rem;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(2.75rem, 9vw, 6rem);
+    font-weight: 800;
+    font-stretch: 125%;
+    line-height: 0.92;
+  }
+
+  .intro {
+    max-width: 52ch;
+    margin: 1.25rem 0 2rem;
+    color: var(--meta);
+  }
+</style>

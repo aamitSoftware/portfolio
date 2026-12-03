@@ -1,41 +1,61 @@
 ---
 /**
- * "Ask my twin": a chat with Amit's AI twin, inside the recruiter card.
+ * "Ask my AI twin": a chat with Amit's twin on an iPhone-sized key-ink phone.
+ * The screen is paper stock in both themes, like the project covers.
+ * While it thinks, three C/M/Y dots drift in and out of register; they lock when the answer streams in.
  * Plain text rendering only (textContent), so nothing the model says can inject markup.
  */
+import { Image } from 'astro:assets';
+import avatar from '../assets/me/amit-avatar.png';
+
 const starters = [
   'What did you build at Landa?',
   "What's your strongest stack?",
-  'Tell me about Bubble.up',
-  'Is AgentGate finished?',
+  "What are the main projects you've built?",
+  'What kind of role are you looking for?',
 ];
 ---
 
 <section class="twin" aria-labelledby="twin-h" data-twin>
-  <div class="twin-head">
-    <h3 id="twin-h">Ask my AI twin</h3>
-    <p>It answers from this site and passes anything it can't answer to me. It can get things wrong; I read every lead.</p>
+  <div class="phone">
+    <div class="screen">
+      <span class="island" aria-hidden="true"></span>
+      <header class="app-bar">
+        <span class="face" aria-hidden="true">
+          <Image src={avatar} alt="" widths={[160, 240]} sizes="3rem" loading="lazy" />
+        </span>
+        <span class="who-is">
+          <h3 id="twin-h">Ask my AI twin</h3>
+          <span class="status"><span class="dot" aria-hidden="true"></span> Amit · Answers from this site.</span>
+        </span>
+      </header>
+
+      <ol class="log" aria-live="polite" data-log>
+        <li class="stamp" aria-hidden="true">Today</li>
+        <li class="msg msg-assistant">
+          <p>Hi, I'm Amit's AI twin. Ask me about my work, stack or projects here. I run on Claude Haiku and can be wrong. For anything important, check with the real me.</p>
+        </li>
+      </ol>
+
+      <div class="starters" data-starters>
+        {starters.map((q) => <button type="button" class="starter" data-q={q}>{q}</button>)}
+      </div>
+
+      <form class="ask" data-form>
+        <label class="sr-only" for="twin-input">Your message to Amit's twin</label>
+        <input
+          id="twin-input"
+          name="q"
+          type="text"
+          maxlength="800"
+          autocomplete="off"
+          placeholder="Message"
+          required
+        />
+        <button type="submit" class="send">Send</button>
+      </form>
+    </div>
   </div>
-
-  <ol class="log" aria-live="polite" data-log></ol>
-
-  <div class="starters" data-starters>
-    {starters.map((q) => <button type="button" class="starter" data-q={q}>{q}</button>)}
-  </div>
-
-  <form class="ask" data-form>
-    <label class="sr-only" for="twin-input">Your question for Amit's twin</label>
-    <input
-      id="twin-input"
-      name="q"
-      type="text"
-      maxlength="800"
-      autocomplete="off"
-      placeholder="Ask about my work, stack or projects"
-      required
-    />
-    <button type="submit" class="send">Ask</button>
-  </form>
 </section>
 
 <script>
@@ -53,15 +73,24 @@ const starters = [
     const bubble = (role: 'user' | 'assistant' | 'note', text = '') => {
       const li = document.createElement('li');
       li.className = `msg msg-${role}`;
-      const who = document.createElement('span');
-      who.className = 'who';
-      who.textContent = role === 'user' ? 'You' : role === 'note' ? '' : 'Twin';
       const body = document.createElement('p');
       body.textContent = text;
-      li.append(who, body);
+      li.append(body);
       log.append(li);
-      li.scrollIntoView({ block: 'nearest' });
+      log.scrollTop = log.scrollHeight;
       return body;
+    };
+
+    const thinking = (body: HTMLElement) => {
+      body.textContent = '';
+      const dots = document.createElement('span');
+      dots.className = 'thinking';
+      dots.setAttribute('aria-hidden', 'true');
+      dots.innerHTML = '<i class="c"></i><i class="m"></i><i class="y"></i>';
+      const label = document.createElement('span');
+      label.className = 'sr-only';
+      label.textContent = 'The twin is thinking';
+      body.append(dots, label);
     };
 
     // Models sometimes reach for Markdown; this card renders plain text, so strip the markers.
@@ -72,9 +101,11 @@ const starters = [
       busy = true;
       send.disabled = true;
       starters.hidden = true;
+      log.setAttribute('aria-busy', 'true');
       bubble('user', question);
       history.push({ role: 'user', content: question });
-      const out = bubble('assistant', '…');
+      const out = bubble('assistant');
+      thinking(out);
       let text = '';
 
       try {
@@ -105,6 +136,7 @@ const starters = [
             if (event === 'text') {
               text += payload;
               out.textContent = plain(text);
+              log.scrollTop = log.scrollHeight;
             } else if (event === 'tool' && payload.delivered) {
               // Only shown when an email really went out to Amit.
               bubble(
@@ -126,6 +158,7 @@ const starters = [
       } finally {
         busy = false;
         send.disabled = false;
+        log.removeAttribute('aria-busy');
         input.focus();
       }
     }
@@ -145,79 +178,262 @@ const starters = [
 </script>
 
 <style>
+  /* Center a narrow phone in its column; its height follows the adjacent facts card. */
   .twin {
-    margin-top: 2.25rem;
-    padding-top: 1.75rem;
-    border-top: 2px solid var(--paper);
+    --paper-stock: #f5f6f4;
+    display: flex;
+    min-width: 0;
   }
 
-  .twin-head h3 {
-    margin: 0;
-    font-size: 1.375rem;
-    font-weight: 800;
-    font-stretch: 112%;
+  /* The phone: flat key ink, like the rest of the site. Bezel, island and side buttons, no gloss. */
+  .phone {
+    position: relative;
+    display: flex;
+    flex: none;
+    min-width: 0;
+    width: min(100%, 21rem);
+    min-height: 42rem;
+    margin-inline: auto;
+    color: #000;
+    padding: 0.55rem;
+    background: #000;
+    border-radius: 2.75rem;
+    box-shadow: 0 24px 40px -18px rgb(0 0 0 / 0.55);
   }
 
-  .twin-head p {
-    margin: 0.4rem 0 0;
-    max-width: 60ch;
-    font-size: 0.9375rem;
-    opacity: 0.8;
+  .phone::before,
+  .phone::after {
+    content: '';
+    position: absolute;
+    width: 3px;
+    background: #000;
+    border-radius: 2px;
   }
 
-  .log {
+  /* Power button on the right, volume on the left. */
+  .phone::before {
+    right: -3px;
+    top: 7.5rem;
+    height: 3.5rem;
+  }
+
+  .phone::after {
+    left: -3px;
+    top: 6rem;
+    height: 5rem;
+  }
+
+  .screen {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--paper-stock);
+    border-radius: 2.25rem;
+  }
+
+  .island {
+    position: absolute;
+    top: 0.6rem;
+    left: 50%;
+    width: 6.25rem;
+    height: 1.6rem;
+    background: #000;
+    border-radius: 999px;
+    transform: translateX(-50%);
+  }
+
+  .app-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 2.75rem 1rem 0.75rem;
+    border-bottom: 1px solid #d5d8d4;
+    background: #fff;
+  }
+
+  /* Amit's face, cropped from the avatar illustration. */
+  .face {
+    position: relative;
+    flex: none;
+    width: 2.6rem;
+    height: 2.6rem;
+    overflow: hidden;
+    border-radius: 50%;
+    background: #0a7cff;
+  }
+
+  .face :global(img) {
+    position: absolute;
+    width: 220%;
+    max-width: none;
+    height: auto;
+    left: -62%;
+    top: -12%;
+  }
+
+  .who-is {
     display: grid;
-    gap: 0.9rem;
-    max-height: 26rem;
-    margin: 1.25rem 0 0;
-    padding: 0;
+    line-height: 1.2;
+  }
+
+  .who-is h3 {
+    margin: 0 0 0.25rem;
+    font-size: 1.125rem;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+
+  @media (max-width: 60rem) {
+    .phone {
+      min-height: 0;
+      height: auto;
+      aspect-ratio: 1 / 2;
+    }
+  }
+
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.75rem;
+    color: #3d4146;
+  }
+
+  .dot {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: #00a85a;
+  }
+
+  /* The conversation fills the screen and scrolls; starters and the input stay pinned at the bottom. */
+  .log {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    flex: 1 1 0;
+    min-height: 0;
+    margin: 0;
+    padding: 1rem 0.85rem;
     overflow-y: auto;
     list-style: none;
-  }
-
-  .log:empty {
-    display: none;
+    scroll-behavior: smooth;
   }
 
   .log :global(.msg) {
     display: grid;
-    gap: 0.15rem;
-    max-width: 62ch;
+    max-width: 86%;
+  }
+
+  /* Messages sit at the bottom like any chat; the auto margin (not justify-content) keeps the top reachable on scroll. */
+  .log > :first-child {
+    margin-top: auto;
+  }
+
+  .stamp {
+    align-self: center;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: #55595e;
   }
 
   .log :global(.msg p) {
     margin: 0;
+    padding: 0.55rem 0.8rem;
     white-space: pre-wrap;
-    line-height: 1.5;
+    line-height: 1.45;
+    font-size: 0.875rem;
+  }
+
+  .log :global(.msg-assistant p) {
+    background: #fff;
+    border: 1px solid #c4c8c4;
+    border-radius: 4px 16px 16px 16px;
+  }
+
+  .log :global(.msg-user) {
+    align-self: flex-end;
+  }
+
+  .log :global(.msg-user .who) {
+    text-align: right;
+  }
+
+  .log :global(.msg-user p) {
+    background: #000;
+    color: var(--paper-stock);
+    border-radius: 16px 4px 16px 16px;
+  }
+
+  .log :global(.msg-note p) {
+    padding: 0;
+    font-size: 0.8125rem;
+    color: #3d4146;
   }
 
   .log :global(.who) {
     font-size: 0.75rem;
     font-weight: 700;
-    opacity: 0.7;
+    color: #55595e;
   }
 
-  .log :global(.msg-user) {
-    justify-self: end;
-    text-align: right;
+  /* Thinking: three plate dots drift out of register and back, like ink finding its mark. */
+  .log :global(.thinking) {
+    display: inline-flex;
+    gap: 0.3rem;
+    padding: 0.2rem 0;
   }
 
-  .log :global(.msg-user p) {
-    padding: 0.5rem 0.8rem;
-    background: color-mix(in oklab, var(--paper) 14%, var(--ink));
-    border-radius: 2px;
+  .log :global(.thinking i) {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    mix-blend-mode: multiply;
   }
 
-  .log :global(.msg-note p) {
-    font-size: 0.8125rem;
-    opacity: 0.75;
+  .log :global(.thinking .c) {
+    background: #00a0e3;
+  }
+  .log :global(.thinking .m) {
+    background: #e5007d;
+  }
+  .log :global(.thinking .y) {
+    background: #ffe600;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .log :global(.thinking i) {
+      animation: twin-think 1.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+    .log :global(.thinking .m) {
+      animation-delay: 0.14s;
+    }
+    .log :global(.thinking .y) {
+      animation-delay: 0.28s;
+    }
+  }
+
+  @keyframes twin-think {
+    0%,
+    100% {
+      transform: translate(0, 0);
+      opacity: 0.55;
+    }
+    40% {
+      transform: translate(0.12rem, -0.28rem);
+      opacity: 1;
+    }
   }
 
   .starters {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 1.25rem;
+    gap: 0.35rem;
+    padding: 0 0.85rem 0.6rem;
   }
 
   .starters[hidden] {
@@ -225,58 +441,64 @@ const starters = [
   }
 
   .starter {
-    min-height: 2.5rem;
-    padding: 0.35rem 0.85rem;
-    background: transparent;
-    color: var(--paper);
-    border: 1px solid color-mix(in oklab, var(--paper) 45%, var(--ink));
+    min-height: 2.25rem;
+    padding: 0.25rem 0.7rem;
+    background: #fff;
+    color: #000;
+    border: 1px solid #000;
     border-radius: 999px;
     font: inherit;
-    font-size: 0.9375rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
     cursor: pointer;
   }
 
   .starter:hover {
-    border-color: var(--paper);
+    background: #eef0ed;
   }
 
+  /* The message bar, like any messaging app: a pill field and a send button. */
   .ask {
     display: flex;
-    gap: 0.5rem;
-    margin-top: 1rem;
+    gap: 0.4rem;
+    padding: 0.6rem 0.7rem 1.1rem;
+    background: #fff;
+    border-top: 1px solid #d5d8d4;
   }
 
   .ask input {
     flex: 1;
     min-width: 0;
-    min-height: 2.75rem;
-    padding: 0.5rem 0.85rem;
-    background: color-mix(in oklab, var(--paper) 10%, var(--ink));
-    color: var(--paper);
-    border: 1px solid color-mix(in oklab, var(--paper) 45%, var(--ink));
-    border-radius: 2px;
+    min-height: 2.5rem;
+    padding: 0.4rem 0.9rem;
+    background: var(--paper-stock);
+    color: #000;
+    border: 1px solid #b9bdb9;
+    border-radius: 999px;
     font: inherit;
-    font-size: 1rem;
-    caret-color: var(--plate-y);
-  }
-
-  .ask input::placeholder {
-    color: color-mix(in oklab, var(--paper) 65%, var(--ink));
+    font-size: 0.9375rem;
+    caret-color: #e5007d;
   }
 
   .ask input:focus-visible {
-    outline: 2px solid var(--paper);
-    outline-offset: 2px;
+    outline: none;
+    border-color: #000;
+    box-shadow: inset 0 0 0 1px #000;
+  }
+
+  .ask input::placeholder {
+    color: #55595e;
   }
 
   .send {
-    min-height: 2.75rem;
-    padding: 0 1.25rem;
-    background: var(--paper);
-    color: var(--ink);
+    min-height: 2.5rem;
+    padding: 0 1rem;
+    background: #000;
+    color: var(--paper-stock);
     border: 0;
-    border-radius: 2px;
+    border-radius: 999px;
     font: inherit;
+    font-size: 0.875rem;
     font-weight: 650;
     cursor: pointer;
   }
@@ -284,5 +506,10 @@ const starters = [
   .send:disabled {
     opacity: 0.55;
     cursor: progress;
+  }
+
+  .twin :focus-visible {
+    outline: 2px solid #000;
+    outline-offset: 2px;
   }
 </style>

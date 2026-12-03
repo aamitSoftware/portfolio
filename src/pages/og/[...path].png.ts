@@ -1,6 +1,7 @@
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { renderOg } from '../../lib/og';
 import { getProjects, isInRegister } from '../../lib/projects';
+import { site } from '../../lib/site';
 
 export const getStaticPaths = (async () => {
   const projects = await getProjects();
@@ -9,8 +10,9 @@ export const getStaticPaths = (async () => {
       params: { path: 'index' },
       props: {
         title: 'Amit Asher',
-        subtitle: 'Backend and full-stack engineer. .NET, React, real-time systems, AI-agent security.',
+        subtitle: 'Backend / full-stack engineer.',
         inRegister: true,
+        label: new URL(site.url).host,
       },
     },
     ...projects.map((p) => ({

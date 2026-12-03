@@ -4,79 +4,88 @@ import Sheet from '../layouts/Sheet.astro';
 import Plates from '../components/Plates.astro';
 import RegMark from '../components/RegMark.astro';
 import WorkIndex from '../components/WorkIndex.astro';
-import Reel from '../components/Reel.astro';
 import EmailActions from '../components/EmailActions.astro';
+import Reel from '../components/Reel.astro';
 import Twin from '../components/Twin.astro';
-import { getProjects } from '../lib/projects';
+import { getProjects, HOME_LIMIT } from '../lib/projects';
 import { site } from '../lib/site';
+import { gmailUrl } from '../lib/contact';
 import avatar from '../assets/me/amit-avatar.png';
 // The twin needs an API key on the server; the flag keeps the chat hidden until one is configured.
 const twinEnabled = import.meta.env.PUBLIC_TWIN_ENABLED === 'true';
-const featured = await getProjects({ featuredOnly: true });
+const featured = (await getProjects({ featuredOnly: true })).slice(0, HOME_LIMIT);
 const total = (await getProjects()).length;
 
-const reel = {
-  mp4: '/media/bubbleup-reel.mp4',
-  webm: '/media/bubbleup-reel.webm',
-  poster: '/media/bubbleup-reel-poster.jpg',
-  label:
-    "Screen recording of Bubble.up: answering a matching check-in, browsing the course catalog to CS101, searching its study groups for Recursion Club, joining it, and sending a first message in the group chat.",
-};
+// Product demos shown in the hero. Newest first; add each project's recording here as it ships.
+const demos = [
+  {
+    slug: 'bubble-up',
+    caption: 'Bubble.up, recorded in the public demo.',
+    video: {
+      mp4: '/media/bubbleup-hero.mp4',
+      webm: '/media/bubbleup-hero.webm',
+      poster: '/media/bubbleup-hero-poster.jpg',
+      label: 'Screen recording of Bubble.up: finding Recursion Club in a course and joining its study group.',
+    },
+  },
+];
+const demo = demos[0];
 
-const portfolioUrl = Astro.site?.origin ?? '';
-const recruiterSummary = [
-  'Amit Asher, backend / full-stack engineer (Israel)',
-  'Now: Software Developer at Landa Digital Printing since Feb 2026. C#/.NET, React/TypeScript, Azure.',
-  'Shipped: Bubble.up, a live study-matching platform used by 130+ students in 40+ study groups. Java 21, Spring Boot, React, PostgreSQL, AWS, Terraform.',
-  "Building: AgentGate, a governance gateway for AI agents' MCP tool access. .NET 10, YARP, RabbitMQ, gRPC.",
-  'Education: B.Sc. Software Engineering, Ben-Gurion University, 2026.',
-  `Portfolio: ${portfolioUrl}`,
-  `LinkedIn: ${site.linkedin}`,
-  `Email: ${site.email}`,
-].join('\n');
 ---
 
 <Sheet>
   <section class="hero">
     <div class="hero-text">
       <Plates as="h1" lines={['Amit', 'Asher']} register interactive class="name" />
-      <p class="lede">Backend / full-stack engineer. I ship things to production and keep them running.</p>
-      <p class="support">
-        I design the APIs, the data and the real-time parts, deploy them to the cloud, and build the React on top.
-        Right now 130+ students study on Bubble.up, and I'm building AgentGate to keep AI agents' tool access in
-        check.
-      </p>
+      <p class="lede">Backend / full-stack engineer.</p>
+      <div class="hero-cta">
       <div class="actions">
-        <EmailActions showAddress={false} />
-        <a href={site.github}>GitHub</a>
-        <a href={site.linkedin}>LinkedIn</a>
-        {site.cv && <a href={site.cv} download>CV (PDF)</a>}
+        <a class="btn-ink" href="#work">View work <span aria-hidden="true">&#8599;</span></a>
+        {site.cv && <a class="hero-cv" href={site.cv} download>CV <span class="file-type">PDF &#8595;</span></a>}
+      </div>
+      <div class="profile-links">
+        <details class="hero-email">
+          <summary>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 6 9 7 9-7" /></svg>
+            Email
+          </summary>
+          <div class="email-popover">
+            <a href={gmailUrl('Hi Amit, saw your portfolio')} target="_blank" rel="noopener">{site.email}</a>
+            <button type="button" class="copy" data-copy={site.email} data-done="Copied">Copy email</button>
+          </div>
+        </details>
+        <a href={site.github}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.64 1.22 3.28.93.1-.73.39-1.22.71-1.5-2.5-.29-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.15a10.8 10.8 0 0 1 5.64 0c2.15-1.45 3.1-1.15 3.1-1.15.61 1.55.23 2.7.11 2.98.72.79 1.16 1.79 1.16 3.02 0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.04.76 2.1v3.09c0 .3.2.65.78.54A11.25 11.25 0 0 0 12 .75Z" /></svg>
+          GitHub
+        </a>
+        <a href={site.linkedin}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 2H3.55C2.69 2 2 2.68 2 3.52v16.96c0 .84.69 1.52 1.55 1.52h16.9c.86 0 1.55-.68 1.55-1.52V3.52c0-.84-.69-1.52-1.55-1.52ZM7.93 18.75H4.98V9.2h2.95v9.55ZM6.45 7.9a1.71 1.71 0 1 1 0-3.42 1.71 1.71 0 0 1 0 3.42ZM19 18.75h-2.95V14.1c0-1.11-.02-2.54-1.55-2.54-1.55 0-1.79 1.21-1.79 2.46v4.73H9.76V9.2h2.83v1.3h.04c.4-.75 1.36-1.55 2.79-1.55 2.98 0 3.58 1.96 3.58 4.51v5.29Z" /></svg>
+          LinkedIn
+        </a>
+      </div>
       </div>
     </div>
 
     <div class="hero-show">
-      <Reel
-        video={reel}
-        ink="c"
-        caption="Bubble.up, live with 130+ students. Recorded in the public demo."
-        href="/work/bubble-up"
-      />
+      <Reel video={demo.video} ink="c" caption={demo.caption} href={`/work/${demo.slug}`} />
       <Image
         src={avatar}
         alt="Illustration of Amit: messy dark hair with a grey streak, a beard, a black jacket and white sneakers, sitting on a blue cube."
         widths={[240, 360, 480]}
-        sizes="(min-width: 64rem) 15rem, 9rem"
+        sizes="(min-width: 64rem) 11.25rem, 6.75rem"
         class="avatar"
         loading="eager"
       />
     </div>
   </section>
 
-  <section id="recruiters" class="recruit" aria-labelledby="rec-h">
-    <div class="rec-head">
-      <h2 id="rec-h">The 30-second version</h2>
-      <p>For recruiters and hiring managers. Everything a first screen needs, on one card.</p>
+  <section id="recruiters" class="section" aria-labelledby="rec-h">
+    <div class="section-head">
+      <h2 id="rec-h"><RegMark size={20} /> For recruiters</h2>
     </div>
+    <div class:list={['rec-layout', { 'has-twin': twinEnabled }]}>
+      <div class="recruit">
+        <h3 class="rec-title">The 30-second version</h3>
     <dl class="rec-grid">
       <div>
         <dt>Role</dt>
@@ -87,20 +96,12 @@ const recruiterSummary = [
         <dd>Software Developer at Landa Digital Printing, since Feb 2026</dd>
       </div>
       <div>
-        <dt>Shipped</dt>
-        <dd>Bubble.up: live, 130+ students in 40+ study groups</dd>
-      </div>
-      <div>
-        <dt>Building</dt>
-        <dd>AgentGate: governance for AI agents' tool access</dd>
-      </div>
-      <div>
         <dt>Core stack</dt>
         <dd>C# and .NET, React and TypeScript, PostgreSQL, Azure</dd>
       </div>
       <div>
         <dt>Also</dt>
-        <dd>Java and Spring Boot, Python, AWS, Docker, Terraform, KQL</dd>
+        <dd>Java and Spring Boot, Python, AWS, Docker, KQL</dd>
       </div>
       <div>
         <dt>Education</dt>
@@ -111,29 +112,31 @@ const recruiterSummary = [
         <dd>Israel</dd>
       </div>
     </dl>
-    <div class="rec-actions">
-      <EmailActions tone="inverse" subject="Hi Amit, a role you might like" showAddress={false} />
-      <button type="button" class="copy-summary" data-copy={recruiterSummary} data-done="Summary copied">
-        Copy summary for your notes
-      </button>
-      <a href={site.linkedin}>LinkedIn</a>
-      {site.cv && <a href={site.cv} download>CV (PDF)</a>}
+        <div class="rec-actions">
+          <EmailActions subject="Hi Amit, a role you might like" showAddress={false} />
+          {
+            site.cv && (
+              <a class="cv" href={site.cv} download="Amit-Asher-CV.pdf">
+                Download CV
+              </a>
+            )
+          }
+          <a href={site.linkedin}>LinkedIn</a>
+        </div>
+      </div>
+      {twinEnabled && <Twin />}
     </div>
-    {twinEnabled && <Twin />}
   </section>
 
   <section id="work" class="section" aria-labelledby="work-h">
     <div class="section-head">
       <h2 id="work-h"><RegMark size={20} /> Work</h2>
-      {
-        total > featured.length ? (
-          <a href="/work">All {total} projects</a>
-        ) : (
-          <p class="count">Live work prints in register. The rest is still on the press.</p>
-        )
-      }
     </div>
     <WorkIndex projects={featured} />
+    <p class="more">
+      <a href="/work" class="btn-ink">See all {total} projects</a>
+      <span class="count">A solid mark means live. A fringed one means still being built.</span>
+    </p>
   </section>
 
   <section id="experience" class="section split" aria-labelledby="exp-h">
@@ -170,22 +173,6 @@ const recruiterSummary = [
   </section>
 </Sheet>
 
-<script is:inline>
-  (() => {
-    const btn = document.querySelector('.copy-summary');
-    if (!btn) return;
-    const original = btn.textContent;
-    btn.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(btn.dataset.copy);
-        btn.textContent = btn.dataset.done;
-      } catch {
-        btn.textContent = 'Copy failed. Select the card text instead.';
-      }
-      setTimeout(() => (btn.textContent = original), 2200);
-    });
-  })();
-</script>
 
 <style>
   .hero {
@@ -193,7 +180,8 @@ const recruiterSummary = [
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr);
     gap: 3rem clamp(2rem, 5vw, 5rem);
     align-items: center;
-    padding-bottom: clamp(3rem, 8vw, 6rem);
+    margin-top: calc(-1 * clamp(0.5rem, 2vw, 1.5rem));
+    padding-bottom: clamp(2rem, 5vw, 4rem);
   }
 
   @media (max-width: 60rem) {
@@ -204,6 +192,7 @@ const recruiterSummary = [
 
   :global(.name) {
     margin: 0;
+    font-family: ui-sans-serif, system-ui, sans-serif;
     font-size: clamp(4.25rem, 11vw, 8.5rem);
     font-weight: 800;
     font-stretch: 125%;
@@ -212,156 +201,303 @@ const recruiterSummary = [
   }
 
   .lede {
-    margin: 2rem 0 0;
-    max-width: 22ch;
-    font-size: clamp(1.5rem, 2.6vw, 2.125rem);
+    margin: 1.75rem 0 0;
+    max-width: 30ch;
+    font-size: clamp(1.375rem, 2.05vw, 1.75rem);
     line-height: 1.18;
     font-weight: 650;
     font-stretch: 106%;
   }
 
-  .support {
-    margin: 1.25rem 0 0;
-    max-width: 50ch;
-    font-size: 1.125rem;
+  @media (max-width: 24rem) {
+    .lede {
+      font-size: 1.125rem;
+    }
+  }
+
+  .hero-cta {
+    display: grid;
+    width: max-content;
+    max-width: 100%;
+    gap: 1.25rem;
+    margin-top: 1.75rem;
   }
 
   .actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem 1.5rem;
-    margin-top: 2rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
   }
 
-  /* The reel, with Amit perched on its corner. */
+  .actions .btn-ink,
+  .hero-cv {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    min-height: 2.875rem;
+    padding: 0.625rem 0.75rem;
+    font-size: 1rem;
+    font-weight: 650;
+    text-decoration: none;
+  }
+
+  .hero-cv {
+    border: 1px solid var(--ink);
+    border-radius: 2px;
+    color: var(--ink);
+  }
+
+  .actions .btn-ink {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .hero-cv:hover {
+    background: var(--wash);
+  }
+
+  .file-type {
+    color: var(--meta);
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  .profile-links {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    font-size: 0.875rem;
+    color: var(--meta);
+  }
+
+  .profile-links > a,
+  .hero-email summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    color: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 160ms, color 160ms;
+  }
+
+  .profile-links > a {
+    border-left: 1px solid var(--rule);
+  }
+
+  .profile-links > a:hover,
+  .hero-email summary:hover,
+  .hero-email[open] summary {
+    color: var(--ink);
+    background: var(--wash);
+  }
+
+  .profile-links svg {
+    flex: none;
+  }
+
+  @media (max-width: 24rem) {
+    .profile-links > a,
+    .hero-email summary {
+      gap: 0.375rem;
+      padding-inline: 0.5rem;
+    }
+  }
+
+  .hero-email {
+    position: relative;
+  }
+
+  .hero-email summary {
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .hero-email summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .email-popover {
+    position: absolute;
+    top: calc(100% + 0.625rem);
+    left: 0;
+    z-index: 5;
+    display: grid;
+    gap: 0.75rem;
+    width: max-content;
+    padding: 1rem;
+    border: 1px solid var(--rule);
+    background: var(--paper);
+    box-shadow: var(--sheet-shadow);
+  }
+
+  .email-popover .copy {
+    min-height: 2.5rem;
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--ink);
+    background: var(--wash);
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  /* The product demo, with Amit perched on its corner. */
   .hero-show {
     position: relative;
     padding-bottom: clamp(3rem, 8vw, 5rem);
   }
 
-  /* Bottom-right: the recording's own action (the matching check-in) happens bottom-left. */
   .hero-show :global(.avatar) {
     position: absolute;
-    right: clamp(-3rem, -3vw, -1rem);
+    right: clamp(-3.5rem, -4vw, -1.5rem);
     bottom: 0;
-    width: clamp(8rem, 15vw, 15rem);
+    width: clamp(6rem, 11.25vw, 11.25rem);
     height: auto;
     filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.25));
     pointer-events: none;
   }
 
   .hero-show :global(figcaption) {
-    padding-right: clamp(8rem, 13vw, 13rem);
+    padding-right: clamp(6rem, 10vw, 10rem);
   }
 
-  /* The avatar covers the reel's usual bottom-right control spot, so Pause sits in the plate's top border,
-     off the product itself. */
+  /* The avatar covers the reel's usual bottom-right control spot, so Pause sits in the plate's top border. */
   .hero-show :global(.toggle) {
     top: 0.2rem;
     right: 0.5rem;
     bottom: auto;
-    min-height: 1.6rem;
+    min-height: 1.75rem;
     padding: 0 0.6rem;
     font-size: 0.75rem;
   }
 
-  /* Recruiter card: a solid key plate, reversed out. */
-  .recruit {
-    --rec-ink: var(--paper);
-    padding: clamp(2rem, 5vw, 3.5rem);
-    background: var(--ink);
-    color: var(--paper);
+  /* Recruiters: the facts on the site's wash surface (it follows the theme), the twin beside it. */
+  .rec-layout {
+    display: grid;
+    gap: clamp(1.25rem, 3vw, 2rem);
+    align-items: stretch;
   }
 
-  .recruit a {
-    color: var(--paper);
-    text-decoration-color: var(--paper);
+  .rec-layout.has-twin {
+    grid-template-columns: minmax(0, 1fr) minmax(21rem, 0.72fr);
+    column-gap: clamp(2rem, 5vw, 4rem);
   }
 
-  .recruit :focus-visible {
-    outline-color: var(--paper);
-  }
-
-  .rec-head {
+  .has-twin .recruit {
+    padding: clamp(1.5rem, 2.5vw, 2rem);
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.5rem 2rem;
+    flex-direction: column;
   }
 
-  .rec-head h2 {
+  .has-twin .rec-grid {
+    grid-template-columns: 1fr;
+    flex: 1;
+    align-content: stretch;
+  }
+
+  @media (max-width: 60rem) {
+    .rec-layout.has-twin {
+      grid-template-columns: 1fr;
+    }
+
+    .has-twin .rec-grid {
+      flex: none;
+    }
+  }
+
+  .recruit {
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+    background: var(--wash);
+    border-top: 2px solid var(--ink);
+  }
+
+  .rec-title {
     margin: 0;
-    font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+    font-size: clamp(1.375rem, 2.4vw, 1.75rem);
     font-weight: 800;
-    font-stretch: 118%;
-  }
-
-  .rec-head p {
-    margin: 0;
-    max-width: 40ch;
-    opacity: 0.8;
-    font-size: 0.9375rem;
+    font-stretch: 112%;
   }
 
   .rec-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-    gap: 0 2.5rem;
-    margin: 2rem 0 0;
-    border-top: 2px solid var(--paper);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: 0 2rem;
+    margin: 1.25rem 0 0;
   }
 
   .rec-grid > div {
-    padding: 0.9rem 0 1rem;
-    border-bottom: 1px solid color-mix(in oklab, var(--paper) 25%, var(--ink));
+    padding: 0.8rem 0 0.9rem;
+    border-bottom: 1px solid var(--rule);
   }
 
   .rec-grid dt {
     font-size: 0.8125rem;
     font-stretch: 87.5%;
-    opacity: 0.75;
+    color: var(--meta);
   }
 
   .rec-grid dd {
     margin: 0.2rem 0 0;
-    font-size: 1.125rem;
+    font-size: 1.0625rem;
     font-weight: 600;
     line-height: 1.35;
   }
 
+  .recruit {
+    container-type: inline-size;
+  }
+
+  /* All contact actions on one row; they wrap only when the card itself is too narrow. */
   .rec-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem 1.5rem;
-    margin-top: 2rem;
+    gap: 0.6rem 1rem;
+    margin-top: 1.75rem;
   }
 
-  .copy-summary {
+  .rec-actions :global(.email) {
+    gap: 0.6rem;
+  }
+
+  .rec-actions :global(.send),
+  .rec-actions :global(.copy),
+  .cv {
     min-height: 2.75rem;
-    padding: 0.5rem 1.125rem;
-    background: transparent;
-    color: var(--paper);
-    border: 1px solid var(--paper);
-    border-radius: 2px;
-    font: inherit;
-    font-size: 1rem;
-    font-weight: 650;
-    cursor: pointer;
+    padding: 0.5rem 0.95rem;
+    font-size: 0.9375rem;
+    white-space: nowrap;
   }
 
-  .copy-summary:hover {
-    background: color-mix(in oklab, var(--paper) 12%, transparent);
+  @container (min-width: 27rem) {
+    .rec-actions,
+    .rec-actions :global(.email) {
+      flex-wrap: nowrap;
+    }
+  }
+
+  .cv {
+    display: inline-flex;
+    align-items: center;
+    color: var(--ink);
+    border: 1px solid var(--ink);
+    border-radius: 2px;
+    font-weight: 650;
+    text-decoration: none;
+  }
+
+  .cv:hover {
+    background: color-mix(in oklab, var(--ink) 8%, transparent);
   }
 
   .section {
     padding-block: clamp(2.5rem, 6vw, 4rem);
-  }
-
-  .recruit + .section {
-    margin-top: clamp(1rem, 3vw, 2rem);
   }
 
   .section + .section {
@@ -385,6 +521,18 @@ const recruiterSummary = [
     justify-content: space-between;
     gap: 0.5rem 2rem;
     margin-bottom: 1.5rem;
+  }
+
+.all-link {
+    font-size: 0.9375rem;
+  }
+
+  .more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+    margin: 2rem 0 0;
   }
 
   .count {

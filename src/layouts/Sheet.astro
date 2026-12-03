@@ -17,18 +17,30 @@ const fullTitle = title ? `${title} | ${meta.name}` : `${meta.name}, ${meta.role
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL(`/og/${og}.png`, Astro.site);
 const year = new Date().getFullYear();
+// Structured data so search engines know who the site is about.
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: meta.name,
+  jobTitle: 'Backend / full-stack engineer',
+  url: Astro.site?.href,
+  email: `mailto:${meta.email}`,
+  sameAs: [meta.github, meta.linkedin],
+};
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <script type="application/ld+json" set:html={JSON.stringify(person)} />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <meta name="theme-color" content="#f5f6f4" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#12171c" media="(prefers-color-scheme: dark)" />
@@ -147,6 +159,8 @@ const year = new Date().getFullYear();
     --gutter: clamp(1rem, 4vw, 3.5rem);
     position: relative;
     display: grid;
+    /* minmax(0, 1fr): no wide child can stretch the page past the screen. */
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr auto;
     min-height: 100dvh;
     padding: 0 var(--gutter);
@@ -217,13 +231,20 @@ const year = new Date().getFullYear();
     transition: border-color 160ms ease-out;
   }
 
-  @media (max-width: 30rem) {
+  /* Phones: name and theme button share the top row; the nav gets its own row underneath. */
+  @media (max-width: 36rem) {
     .slug-top {
-      gap: 0.5rem 0.75rem;
+      gap: 0.25rem 0.75rem;
+      padding-bottom: 1.25rem;
+    }
+
+    .slug-top nav {
+      order: 3;
+      width: 100%;
     }
 
     .slug-top nav ul {
-      gap: 0.75rem;
+      gap: 1.25rem;
     }
 
     .mode {
