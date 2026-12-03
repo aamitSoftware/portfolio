@@ -1,0 +1,140 @@
+---
+/**
+ * The /work archive: a topic filter, one page of projects, and page links.
+ * Every filter and page is its own static URL, so it works without JavaScript and can be shared.
+ */
+import WorkIndex from './WorkIndex.astro';
+import { type Project, TOPICS, topicLabel } from '../lib/projects';
+import type { Topic } from '../content.config';
+
+interface Props {
+  projects: Project[];
+  /** Every project, for the counts on the filter. */
+  all: Project[];
+  topic: Topic | null;
+  page: number;
+  totalPages: number;
+}
+
+const { projects, all, topic, page, totalPages } = Astro.props;
+
+const base = topic ? `/work/topic/${topic}` : '/work';
+const pageHref = (n: number) => (n === 1 ? base : topic ? `${base}/${n}` : `/work/page/${n}`);
+const filters = [
+  { key: null, label: 'All', href: '/work', count: all.length },
+  ...TOPICS.map((t) => ({
+    key: t,
+    label: topicLabel[t],
+    href: `/work/topic/${t}`,
+    count: all.filter((p) => p.data.topics.includes(t)).length,
+  })),
+].filter((f) => f.count > 0);
+---
+
+<nav class="topics" aria-label="Filter projects by topic">
+  <ul role="list">
+    {
+      filters.map((f) => (
+        <li>
+          <a href={f.href} class="topic" aria-current={f.key === topic ? 'page' : undefined}>
+            {f.label}
+            <span class="count tnum">{f.count}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<WorkIndex projects={projects} />
+
+{
+  totalPages > 1 && (
+    <nav class="pages" aria-label="Pages">
+      {page > 1 ? <a href={pageHref(page - 1)}>Previous</a> : <span aria-hidden="true" />}
+      <ol role="list">
+        {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+          <li>
+            <a href={pageHref(n)} aria-current={n === page ? 'page' : undefined} class="tnum">
+              <span class="sr-only">Page </span>
+              {n}
+            </a>
+          </li>
+        ))}
+      </ol>
+      {page < totalPages ? <a href={pageHref(page + 1)}>Next</a> : <span aria-hidden="true" />}
+    </nav>
+  )
+}
+
+<style>
+  .topics ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0 0 2rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .topic {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0.35rem 0.9rem;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color 140ms ease-out;
+  }
+
+  .topic:hover {
+    border-color: var(--ink);
+  }
+
+  .topic[aria-current='page'] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+
+  .count {
+    font-weight: 450;
+    opacity: 0.7;
+  }
+
+  .pages {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 2.5rem;
+    font-size: 0.9375rem;
+  }
+
+  .pages ol {
+    display: flex;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pages ol a {
+    display: inline-grid;
+    place-items: center;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+    border-radius: 2px;
+    text-decoration: none;
+  }
+
+  .pages ol a[aria-current='page'] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+</style>

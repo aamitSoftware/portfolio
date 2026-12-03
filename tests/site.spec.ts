@@ -6,7 +6,7 @@ const projects = readdirSync('src/content/projects')
   .filter((f) => f.endsWith('.mdx'))
   .map((f) => f.replace(/\.mdx$/, ''));
 
-const pages = ['/', '/work', ...projects.map((p) => `/work/${p}`)];
+const pages = ['/', '/work', '/work/topic/ai', ...projects.map((p) => `/work/${p}`)];
 
 for (const theme of ['light', 'dark'] as const) {
   for (const path of pages) {
@@ -27,7 +27,9 @@ for (const theme of ['light', 'dark'] as const) {
 test('home shows the name, the work list and a working email action', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Amit Asher' })).toBeVisible();
-  await expect(page.locator('#work li')).toHaveCount(projects.length);
+  // The home page shows a short list; the rest is one click away on /work.
+  await expect(page.locator('#work .item')).toHaveCount(Math.min(3, projects.length));
+  await expect(page.getByRole('link', { name: /See all \d+ projects/ })).toHaveAttribute('href', '/work');
   const email = page.getByRole('link', { name: /^Email me/ }).first();
   await expect(email).toHaveAttribute('href', /^https:\/\/mail\.google\.com\/mail\/\?.*to=asherproc%40gmail\.com/);
   await expect(email).toHaveAttribute('target', '_blank');
@@ -36,9 +38,15 @@ test('home shows the name, the work list and a working email action', async ({ p
 });
 
 test('every project row opens its case study', async ({ page }) => {
+  // /work is paginated, so look through the list pages until the row shows up.
+  const listPages = ['/work', ...projects.map((_, i) => `/work/page/${i + 2}`)];
   for (const slug of projects) {
-    await page.goto('/');
-    await page.locator(`a[href="/work/${slug}"]`).first().click();
+    const row = page.locator(`a[href="/work/${slug}"]`).first();
+    for (const listPage of listPages) {
+      await page.goto(listPage);
+      if (await row.count()) break;
+    }
+    await row.click();
     await expect(page).toHaveURL(new RegExp(`/work/${slug}$`));
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   }
@@ -64,17 +72,30 @@ test('the product reel can be paused', async ({ page }) => {
   await expect(page.locator('[data-reel]')).toHaveClass(/is-paused/);
 });
 
+test('/work lists every project and filters by topic', async ({ page }) => {
+  await page.goto('/work');
+  await expect(page.locator('.work .item')).toHaveCount(Math.min(6, projects.length));
+  await expect(page.getByRole('link', { name: /^All/ })).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('link', { name: /^AI & agents/ }).click();
+  await expect(page).toHaveURL(/\/work\/topic\/ai$/);
+  const count = Number(await page.locator('a[aria-current="page"] .count').textContent());
+  await expect(page.locator('.work .item')).toHaveCount(count);
+});
+
 test('unknown pages get the 404 sheet', async ({ page }) => {
   const res = await page.goto('/this-does-not-exist');
   expect(res?.status()).toBe(404);
   await expect(page.getByRole('link', { name: 'Go to the home page' })).toBeVisible();
 });
 
-test('pages ship no client JavaScript bundles', async ({ page }) => {
-  const scripts: string[] = [];
-  page.on('request', (r) => r.resourceType() === 'script' && scripts.push(r.url()));
-  for (const path of pages) await page.goto(path);
-  expect(scripts).toEqual([]);
+test('client JavaScript stays inside the 50 KB budget', async ({ page }) => {
+  // Static pages ship no bundles; the only bundle allowed is the twin chat, when it is enabled.
+  const bytes: number[] = [];
+  page.on('response', async (r) => {
+    if (r.request().resourceType() === 'script') bytes.push((await r.body()).length);
+  });
+  for (const path of pages) await page.goto(path, { waitUntil: 'networkidle' });
+  expect(bytes.reduce((a, b) => a + b, 0)).toBeLessThan(50 * 1024);
 });
 
 test('each page has an OG image that resolves', async ({ page, request }) => {

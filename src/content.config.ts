@@ -5,6 +5,10 @@ import { z } from 'astro/zod';
 export const STATUSES = ['live', 'building', 'planned', 'research', 'archived'] as const;
 export type Status = (typeof STATUSES)[number];
 
+/** What a project is about. A project can have more than one; /work filters by these. */
+export const TOPICS = ['product', 'backend', 'ai', 'research'] as const;
+export type Topic = (typeof TOPICS)[number];
+
 const projects = defineCollection({
   loader: glob({ base: './src/content/projects', pattern: '**/*.mdx' }),
   schema: ({ image }) =>
@@ -19,6 +23,7 @@ const projects = defineCollection({
         .max(4)
         .default([]),
       status: z.enum(STATUSES),
+      topics: z.array(z.enum(TOPICS)).min(1),
       year: z.number().int(),
       role: z.string(),
       team: z.string().optional(),
@@ -39,6 +44,10 @@ const projects = defineCollection({
       cover: z.object({ src: image(), alt: z.string(), caption: z.string() }).optional(),
       /** Caption for the drawn diagram, used when there is no screenshot. */
       coverCaption: z.string().optional(),
+      /** A looping screen recording (files in /public), shown under "See it in action". */
+      reel: z
+        .object({ mp4: z.string(), webm: z.string(), poster: z.string(), label: z.string(), caption: z.string() })
+        .optional(),
       gallery: z.array(z.object({ src: image(), alt: z.string(), caption: z.string() })).default([]),
     }),
 });
